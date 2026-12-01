@@ -25,6 +25,7 @@ import torch
 import cv2
 import csv
 import re
+import shutil
 import usb.core
 import threading
 import copy
@@ -898,14 +899,34 @@ class ResultScreen(tk.Frame):
 
     def open_results_file(self):
         try:
-            if os.path.exists(result_csv_filename):
-                os.startfile(result_csv_filename)
-            else:
+            # Check that the original CSV exists
+            if not os.path.exists(result_csv_filename):
                 messagebox.showerror(
                     "File Not Found",
                     "The results file could not be found."
                 )
+                return
+
+            # Create a folder for Excel viewing copies
+            preview_folder = os.path.join(run_folder, "Previews")
+            os.makedirs(preview_folder, exist_ok=True)
+
+            # Give each preview a unique filename
+            preview_filename = os.path.join(
+                preview_folder,
+                f"results_preview_{datetime.now().strftime('%Y%m%d_%H%M%S_%f')}.csv"
+            )
+
+            # Copy the original CSV without modifying it
+            shutil.copy2(result_csv_filename, preview_filename)
+
+            # Open the copied file in Excel
+            os.startfile(preview_filename)
+
+            print(f"[INFO] Opened results preview: {preview_filename}")
+
         except Exception as e:
+            logging.error("Error opening results file", exc_info=True)
             messagebox.showerror(
                 "Error",
                 f"Could not open the results file:\n{e}"
